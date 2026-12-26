@@ -40,7 +40,12 @@ jobs:
         with: { path: arquivos, merge-multiple: true }
       - run: |
           cd arquivos && sha256sum * > SHA256SUMS.txt
-          gh release create "$VERSAO" * --repo "$REPO" --title "Por que desligou? $VERSAO" --generate-notes
+          # Funciona com a tag enviada pelo git ou com a versão criada no site do GitHub
+          if gh release view "$VERSAO" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$VERSAO" * --repo "$REPO" --clobber
+          else
+            gh release create "$VERSAO" * --repo "$REPO" --title "Por que desligou? $VERSAO" --generate-notes
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
           VERSAO: ${{ github.ref_name }}
