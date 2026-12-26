@@ -86,4 +86,6 @@ node --test linux/testes/testar.js
 | `windows/` | Programa em C#, coletor em PowerShell e monitor |
 | `linux/` | Programa em Electron, coletor do `journalctl` e monitor |
 
-As licenças das bibliotecas usadas estão em [TERCEIROS.txt](TERCEIROS.txt).
+## Licença
+
+Distribuído sob a [licença MIT](LICENSE). As bibliotecas embutidas têm licenças próprias, listadas em [TERCEIROS.txt](TERCEIROS.txt).

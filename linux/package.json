@@ -5,5 +5,6 @@
   "description": "Descobre por que o computador desliga sozinho",
   "main": "main.js",
   "desktopName": "por-que-desligou.desktop",
+  "license": "MIT",
   "private": true
 }
