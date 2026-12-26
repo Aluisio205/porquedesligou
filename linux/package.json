@@ -1,0 +1,9 @@
+{
+  "name": "por-que-desligou",
+  "productName": "Por que desligou?",
+  "version": "2.1.0",
+  "description": "Descobre por que o computador desliga sozinho",
+  "main": "main.js",
+  "desktopName": "por-que-desligou.desktop",
+  "private": true
+}

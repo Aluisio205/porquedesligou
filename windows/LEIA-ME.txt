@@ -1,0 +1,36 @@
+POR QUE DESLIGOU? 2.1
+
+1. Extraia o ZIP e dê dois cliques em PorQueDesligou.exe
+2. Se aparecer "O Windows protegeu o computador", clique em
+   "Mais informações" e depois em "Executar assim mesmo". O aviso aparece
+   porque o programa ainda não tem assinatura digital.
+3. Se o Windows pedir permissão de administrador, escolha "Sim". Ela serve
+   para ler a saúde dos discos e a temperatura do processador.
+4. O painel abre na janela do próprio programa.
+
+MONITOR DE TEMPERATURA E USO
+Na seção Monitor, clique em "Ligar monitor". Ele fica ao lado do relógio e
+grava uma medição a cada 2 segundos. Depois de uma queda, abra o programa:
+os últimos 10 minutos aparecem em Desligamentos.
+Para não depender de lembrar, ative "Ligar junto com o Windows".
+
+A temperatura do processador precisa do driver PawnIO (gratuito, de
+terceiros): https://pawnio.eu  O resto funciona sem ele.
+
+TEMA E PDF
+Os botões de sol e lua, no alto, escolhem o tema claro ou escuro. O terceiro
+segue o Windows. O PDF sai no mesmo tema que estiver na tela.
+
+O QUE FICA NO COMPUTADOR
+- Medições dos últimos 30 dias: C:\ProgramData\Por que desligou
+- Painel: %LOCALAPPDATA%\Por que desligou
+- Só com "Ligar junto com o Windows": uma cópia em C:\Program Files\Por que
+  desligou e uma tarefa no Agendador. Desativar a opção remove as duas.
+Nada é enviado pela internet.
+
+PARA REMOVER: desative "Ligar junto com o Windows", desligue o monitor e
+apague as pastas acima e o programa.
+
+Outro período, no Prompt de Comando:  PorQueDesligou.exe --dias 180
+
+Requer Windows 10 (versão 1809 ou mais nova) ou 11, de 64 bits.

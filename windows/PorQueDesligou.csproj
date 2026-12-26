@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- .NET Framework: já vem no Windows 10 e 11, então o usuário não instala nada -->
+    <TargetFramework>net472</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>PorQueDesligou</AssemblyName>
+    <RootNamespace>PorQueDesligou</RootNamespace>
+    <ApplicationIcon>icone.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyTitle>Por que desligou?</AssemblyTitle>
+    <Product>Por que desligou?</Product>
+    <Description>Por que desligou?</Description>
+    <Version>2.1.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <NeutralLanguage>pt-BR</NeutralLanguage>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
+    <DefineConstants Condition="'$(Simulado)' == '1'">$(DefineConstants);SIMULADO</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Web.Extensions" />
+    <PackageReference Include="Microsoft.PowerShell.5.1.ReferenceAssemblies" Version="1.0.0" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" GeneratePathProperty="true" ExcludeAssets="build;buildTransitive;native" />
+    <EmbeddedResource Include="coletar.ps1" LogicalName="coletar.ps1" />
+    <EmbeddedResource Include="../painel/logo.png" LogicalName="logo.png" />
+    <EmbeddedResource Include="../painel/painel.html" LogicalName="painel.html" />
+    <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/runtimes/win-x64/native/WebView2Loader.dll" LogicalName="WebView2Loader.dll" />
+  </ItemGroup>
+  <!-- Guarda as bibliotecas dentro do .exe; Bibliotecas.cs as carrega quando precisa -->
+  <Target Name="EmbutirBibliotecas" AfterTargets="ResolveAssemblyReferences" BeforeTargets="PrepareResourceNames;AssignTargetPaths">
+    <ItemGroup>
+      <_Bib Include="@(ReferenceCopyLocalPaths)" Condition="'%(Extension)' == '.dll' and '%(Filename)' != 'Microsoft.Web.WebView2.Wpf' and '%(Filename)' != 'WebView2Loader'" />
+      <EmbeddedResource Include="@(_Bib)" LogicalName="lib/%(_Bib.Filename).dll" />
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" />
+    </ItemGroup>
+  </Target>
+</Project>

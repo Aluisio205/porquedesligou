@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234dbdb2'/%3E%3Cpath d='M16 7v8M10.5 10.8a8 8 0 1 0 11 0' fill='none' stroke='%230a2322' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E">
+<title>Por que desligou?</title>
+<script>
+// Aplica o tema antes de desenhar, para não piscar. O PDF usa as mesmas cores da tela.
+const TEMA={
+ sistema:matchMedia("(prefers-color-scheme:dark)"),
+ ler(){try{const t=localStorage.getItem("pqd-tema");return t==="claro"||t==="escuro"?t:"auto"}catch(_){return"auto"}},
+ aplicar(){
+  const e=this.ler(),esc=e==="auto"?this.sistema.matches:e==="escuro";
+  document.documentElement.dataset.tema=esc?"escuro":"claro";
+  let p=document.getElementById("folha");if(!p){p=document.createElement("style");p.id="folha";document.head.append(p)}
+  p.textContent="@page{size:A4;margin:13mm 12mm;background:"+(esc?"#0f1514":"#f3f5f4")+"}";
+  document.querySelectorAll(".tema button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tema===e)));
+  if(this.avisar)this.avisar(e,esc)},
+ mudar(t){try{localStorage.setItem("pqd-tema",t)}catch(_){}this.aplicar()}};
+TEMA.aplicar();TEMA.sistema.addEventListener("change",()=>TEMA.aplicar());
+</script>
+<style>
+:root{color-scheme:light;--fundo:#f3f5f4;--sup:#fff;--texto:#14201f;--sec:#566361;--linha:#dbe1df;--leve:#eaefed;--marca:#0c6b66;--marca-t:#fff;--marca-l:#dff0ed;--azul:#257de0;--crit:#dc3c3d;--serio:#f18a59;--aviso:#fbb315;--ok:#0aac23;--s1:#257de0;--s2:#f47230;--s3:#00b894;
+--lat:#fff;--lat-t:#14201f;--lat-s:#566361;--lat-a:#dff0ed;--lat-at:#0a524e}
+:root[data-tema=escuro]{color-scheme:dark;--fundo:#0f1514;--sup:#171f1e;--texto:#eaf0ef;--sec:#9fadab;--linha:#2b3635;--leve:#222c2b;--marca:#4dbdb2;--marca-t:#08211f;--marca-l:#1a3634;--azul:#338ced;--s1:#338ced;--s2:#e76624;--s3:#00a888;--lat:#0a1e1d;--lat-t:#e6f0ee;--lat-s:#9db7b3;--lat-a:#173735;--lat-at:#fff}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--fundo);color:var(--texto);font:15px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+h1,h2,h3,p{margin:0}h1,h2,.veredito,.kpi b{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
+#app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.lat{background:var(--lat);border-right:1px solid var(--linha);color:var(--lat-t);padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+.marca{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;padding:0 8px 24px}.marca svg{width:30px;height:30px;flex:none}
+.lat nav{display:grid;gap:3px}.lat a{display:flex;align-items:center;gap:11px;color:var(--lat-s);text-decoration:none;padding:9px 10px;border-radius:7px}
+.lat a:hover{color:var(--lat-t)}.lat a[aria-current]{background:var(--lat-a);color:var(--lat-at);font-weight:600}
+.lat a svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.lat a span{margin-left:auto;font-size:12.5px;font-weight:400;font-variant-numeric:tabular-nums}
+.lat footer{margin-top:auto;padding:0 10px;font-size:12.5px;line-height:1.5;color:var(--lat-s)}
+main{padding:26px clamp(24px,2.2vw,56px) 64px;min-width:0}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:12px 20px;flex-wrap:wrap;margin-bottom:22px}.topo h1{font-size:22px;font-weight:600;line-height:1.3}
+.tema{display:inline-flex;border:1px solid var(--linha);border-radius:7px;background:var(--sup);padding:3px;gap:2px}.tema button{border:0;border-radius:5px;padding:5px 9px;background:none;display:flex;align-items:center;color:var(--sec)}.tema button:hover{color:var(--texto)}.tema button[aria-pressed=true]{background:var(--marca-l);color:var(--marca)}.tema svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.acoes{display:flex;gap:8px;flex-wrap:wrap}
+button,input,select{font:inherit;color:inherit;background:var(--sup);border:1px solid var(--linha);border-radius:7px;padding:7px 13px}
+button{cursor:pointer}button:hover{border-color:var(--sec)}button.pri{background:var(--marca);color:var(--marca-t);border-color:var(--marca);font-weight:600}button.pri:hover{filter:brightness(1.1)}
+button.txt{border:0;background:none;padding:0;color:var(--marca);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--azul);outline-offset:2px}
+.sec{color:var(--sec)}.peq{font-size:13px}p{max-width:72ch}
+h2{font-size:17px;font-weight:600;margin:32px 0 2px}h2+.sec{margin-bottom:12px}
+.caixa{background:var(--sup);border:1px solid var(--linha);border-radius:10px}
+.heroi{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(250px,1fr)}
+.heroi>div{padding:28px}.heroi>div+div{border-left:1px solid var(--linha)}
+.estado{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;margin-bottom:12px}.estado svg{width:20px;height:20px}
+.veredito{font-size:28px;line-height:1.22;font-weight:600;margin-bottom:10px;max-width:24ch;text-wrap:balance}
+.passo{margin-top:20px;padding:14px 16px;background:var(--marca-l);border-radius:8px}.passo b{display:block;font-size:13px;margin-bottom:2px}.passo button{margin-top:10px}
+.barras{display:grid;gap:13px;margin-top:14px}.barras div{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:14px}
+.barras i{grid-column:1/-1;height:8px;border-radius:0 4px 4px 0;background:var(--c);width:var(--w)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);margin-top:14px}.kpi{padding:16px 20px}.kpi+.kpi{border-left:1px solid var(--linha)}
+.kpi b{display:block;font-size:26px;font-weight:600;line-height:1.25}.kpi span{font-size:13px;color:var(--sec)}
+.md{display:grid;grid-template-columns:300px minmax(0,1fr);overflow:hidden}.md [role=tablist]{border-right:1px solid var(--linha);background:var(--fundo)}
+.md [role=tab]{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--linha);border-radius:0;background:none;padding:14px 18px;line-height:1.35}
+.md [role=tab][aria-selected=true]{background:var(--sup);font-weight:600}.md [role=tab]:focus-visible{outline-offset:-3px}
+.forca{display:flex;align-items:center;gap:3px;margin-top:7px;font-size:12.5px;font-weight:400;color:var(--sec)}.forca i{width:20px;height:5px;border-radius:2px;background:var(--linha)}.forca i.on{background:var(--marca)}.forca em{font-style:normal;margin-left:6px}
+.painel{padding:22px 26px 26px}.painel h3{font-size:18px;margin-bottom:4px}.painel h4,.corpo h3{font-size:13px;font-weight:600;color:var(--sec);margin:18px 0 6px}
+.painel ul{margin:0;padding-left:19px;max-width:72ch}.painel li{margin:4px 0}
+.teste{display:flex;gap:11px;padding:9px 0;border-top:1px solid var(--linha);cursor:pointer;max-width:76ch}.teste input{width:18px;height:18px;margin:3px 0 0;flex:none;accent-color:var(--marca)}.teste:has(:checked) span{color:var(--sec);text-decoration:line-through}
+details>summary{cursor:pointer;list-style:none;padding:13px 18px;display:flex;gap:12px;align-items:baseline}details>summary:hover{background:var(--leve)}
+details>summary::-webkit-details-marker{display:none}
+details>summary:before{content:"";flex:none;width:7px;height:7px;border-right:2px solid var(--sec);border-bottom:2px solid var(--sec);transform:rotate(-45deg);align-self:center}
+details[open]>summary:before{transform:rotate(45deg)}
+.caixa>details:first-child>summary{border-radius:9px 9px 0 0}.caixa>details:last-child:not([open])>summary{border-radius:0 0 9px 9px}
+.caixa>details+details{border-top:1px solid var(--linha)}
+summary .nome{font-weight:600;flex:1;min-width:0}summary .dir{color:var(--sec);font-size:13px;text-align:right}
+.corpo{padding:4px 18px 18px 37px}.corpo p{margin-bottom:8px}
+.etq{display:inline-flex;align-items:center;gap:8px}.etq:before{content:"";width:9px;height:9px;flex:none;border-radius:50%;background:var(--c,var(--sec))}
+.grafico{padding:16px 20px}.grafico svg{display:block;width:100%;height:auto;overflow:visible}.grafico text{fill:var(--sec);font-size:12px}.grafico .rot{fill:var(--texto);font-size:13px}
+.dia{cursor:pointer}.dia:hover .alvo,.dia:focus .alvo{fill:var(--leve)}.dia:focus{outline:none}
+#dica{position:fixed;pointer-events:none;background:var(--texto);color:var(--sup);font-size:13px;padding:7px 10px;border-radius:6px;white-space:pre-line;display:none;z-index:9;max-width:280px}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}.filtros input[type=search]{flex:1;min-width:200px}.filtros label{display:flex;gap:6px;align-items:center;font-size:14px}
+.filtros input[type=checkbox]{accent-color:var(--marca)}.filtros button[aria-pressed=true]{background:var(--marca);color:var(--marca-t);border-color:var(--marca)}
+.rolar{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--linha);vertical-align:top}tr:last-child>*{border-bottom:0}th{font-weight:600;width:210px;color:var(--sec)}
+.hora{white-space:nowrap;font-variant-numeric:tabular-nums}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.45 "Cascadia Mono",Consolas,monospace;background:var(--leve);padding:10px;border-radius:6px;margin:6px 0}
+.alerta{margin-top:14px;padding:14px 20px}.alerta summary{padding:0}.alerta summary:hover{background:none}.alerta ul{margin:8px 0 0;padding-left:37px}.vazio{padding:28px 20px;color:var(--sec)}
+.col{min-width:0}.det{display:none}.c3>div{min-width:0}
+.freq{padding:8px 0}.freq button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:9px 20px}.freq button:hover{background:var(--leve)}
+.freq span{overflow-wrap:anywhere}.freq b{font-variant-numeric:tabular-nums}.freq i{grid-column:1/-1;height:6px;width:max(3px,var(--w));background:var(--marca);border-radius:0 4px 4px 0}
+.ficha{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;margin:0}.ficha .caixa{padding:14px 18px}.ficha dt{font-size:13px;color:var(--sec)}.ficha dd{margin:2px 0 0;font-weight:600;overflow-wrap:anywhere}
+.ctl{display:flex;align-items:center;justify-content:space-between;gap:14px 28px;padding:18px 20px;margin-top:14px;flex-wrap:wrap}.ctl>:first-child{flex:1 1 300px;min-width:0}.ctl button{flex:none}.ctl .estado{margin-bottom:4px}#v-monitor>h2+.ctl{margin-top:0}label.ctl{cursor:pointer}
+input[role=switch]{appearance:none;flex:none;width:44px;height:24px;border-radius:12px;padding:0;background:var(--sec);border:0;position:relative;cursor:pointer}input[role=switch]:before{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}input[role=switch]:checked{background:var(--marca)}input[role=switch]:checked:before{left:23px}
+button:disabled,input:disabled{opacity:.6;cursor:default}.luz{width:10px;height:10px;border-radius:50%;background:var(--sec)}.luz.on{background:var(--ok)}
+.vivo{padding:18px 20px;margin-top:14px}.gr2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:22px}.gr2>div{min-width:0}.gr2 b{font-size:14px}
+.lin{display:block;width:100%;height:auto;margin-top:6px}.lin text{fill:var(--sec);font-size:12px}.leg{display:flex;gap:4px 16px;flex-wrap:wrap;font-size:13px;margin-top:4px}.leg span:before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--c);margin-right:6px;vertical-align:middle}
+.tit,.soimp{display:none}
+.md.so{grid-template-columns:1fr}.md.so [role=tablist]{display:none}
+.ultimo{margin-top:24px;padding-top:20px;border-top:1px solid var(--linha)}.ultimo p{margin-top:4px}.ultimo button{margin-top:12px}
+.corpo td.hora{width:170px}
+@media screen and (min-width:1500px){
+#v-visao:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px;align-items:start}#v-visao>h2.tit{display:none}
+.c2:empty{display:none}.c1:has(+.c2:empty){grid-column:1/-1}.c2>h2:first-child,.c3>div>h2:first-child{margin-top:0}
+.c3{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:24px;margin-top:30px}.c3>div:only-child{grid-column:1/-1}
+.md{grid-template-columns:260px minmax(0,1fr)}
+.ld{display:grid;grid-template-columns:clamp(440px,32%,720px) minmax(0,1fr);gap:20px;align-items:start}.ld.nada{grid-template-columns:1fr}.ld.nada .det{display:none}
+.itens>details>.corpo{display:none}.itens>details>summary:before,.itens>details[open]>summary:before{display:none}.itens>.sel>summary{background:var(--marca-l)}
+.itens{max-height:calc(100vh - 190px);overflow-y:auto}.det{display:block;position:sticky;top:24px;max-height:calc(100vh - 48px);overflow-y:auto;padding:22px 26px}
+.det .dt{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px;align-items:baseline;margin-bottom:10px}.det .dt .nome{font-size:18px;font-weight:600}.det .dt .dir{color:var(--sec);font-size:13px}.det>.corpo{padding:0}.det pre{max-width:130ch}
+}
+@media screen and (min-width:2500px){
+#v-visao:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}.c3{grid-column:auto;grid-template-columns:minmax(0,1fr);margin-top:0}.c1:has(+.c2:empty){grid-column:1/3}.c1:has(+.c2:empty:last-child){grid-column:1/-1}
+main{zoom:1.15}.itens{max-height:calc(87vh - 190px)}.det{max-height:calc(87vh - 48px)}
+.heroi{grid-template-columns:minmax(0,1.4fr) minmax(250px,1fr)}}
+@media(max-width:900px){#app{display:block}.lat{position:static;height:auto;padding:14px}.marca{padding:0 6px 12px}.lat nav{display:flex;overflow-x:auto}.lat a{white-space:nowrap}.lat a svg,.lat footer{display:none}
+main{padding:20px 16px 48px}.heroi,.md{grid-template-columns:minmax(0,1fr)}.heroi>div{padding:20px}.heroi>div+div{border-left:0;border-top:1px solid var(--linha)}.md [role=tablist]{border-right:0}
+.kpis{grid-template-columns:1fr 1fr}.kpi:nth-child(3){border-left:0}.kpi:nth-child(n+3){border-top:1px solid var(--linha)}}
+@media(max-width:600px){.veredito{font-size:23px}summary{flex-wrap:wrap}summary .dir{width:100%;text-align:left;padding-left:19px}.painel{padding:18px}.corpo{padding-left:18px}th{width:110px}}
+@media print{.tela{display:none}
+*{print-color-adjust:exact;-webkit-print-color-adjust:exact}#app,.md{display:block}.lat,.acoes,.filtros,.md [role=tablist],.passo button,button.txt{display:none!important}main{padding:0;max-width:none;zoom:1}.soimp{color:var(--marca)}
+section[hidden],.painel[hidden]{display:block!important}.freq button{break-inside:avoid}.ficha{grid-template-columns:1fr 1fr;gap:8px}#v-erros,#v-normais,#v-monitor,#convite{display:none!important}.caixa,.painel{break-inside:avoid}#v-quedas>.caixa,.caixa.md{break-inside:auto}#v-quedas details,.teste{break-inside:avoid}.painel+.painel{border-top:1px solid var(--linha)}p{orphans:3;widows:3}section>h2.tit{display:block!important}#v-visao>h2.tit,#titulo,.ultimo button{display:none!important}.soimp{display:block!important;font-size:22px;font-weight:600}h2,h2+.sec{break-after:avoid}h2+.sec{break-inside:avoid}.grafico svg{min-width:0!important}.rolar{overflow:visible}}
+</style></head><body><div id="app"></div><div id="dica" role="status"></div>
+<script>
+const D=/*DADOS*/null;
+</script>
+<script>
+"use strict";
+// O coletor do Linux já entrega cada evento classificado (e.k) e o tipo de cada queda (q.tipo)
+const LX=!!D&&D.so==="linux",SO=LX?"o Linux":"o Windows",NSO=LX?"Linux":"Windows",OSO=LX?"O Linux":"O Windows",lx=(w,l)=>LX?l:w;
+// ---------- Dicionário ----------
+// código da tela azul -> [nome, suspeito principal, explicação]
+const BSOD={
+0x0A:["IRQL_NOT_LESS_OR_EQUAL","driver","Um driver acessou memória indevida."],
+0xD1:["DRIVER_IRQL_NOT_LESS_OR_EQUAL","driver","Um driver acessou memória indevida. É muito comum em drivers de rede e vídeo."],
+0x1E:["KMODE_EXCEPTION_NOT_HANDLED","driver","Um driver ou o núcleo do Windows causou um erro não tratado."],
+0x3B:["SYSTEM_SERVICE_EXCEPTION","driver","Erro em um serviço do sistema, geralmente causado por driver."],
+0x7E:["SYSTEM_THREAD_EXCEPTION_NOT_HANDLED","driver","Um driver causou um erro não tratado."],
+0x9F:["DRIVER_POWER_STATE_FAILURE","driver","Um driver travou ao suspender, retomar ou desligar."],
+0xC2:["BAD_POOL_CALLER","driver","Um driver usou a memória de forma inválida."],
+0xC4:["DRIVER_VERIFIER_DETECTED_VIOLATION","driver","O verificador flagrou um driver com defeito."],
+0xC5:["DRIVER_CORRUPTED_EXPOOL","driver","Um driver corrompeu a memória do sistema."],
+0x133:["DPC_WATCHDOG_VIOLATION","driver","Um driver demorou demais para responder. Drivers de SSD/SATA e de vídeo são causas comuns."],
+0x139:["KERNEL_SECURITY_CHECK_FAILURE","driver","O Windows detectou dados internos corrompidos, por driver ou memória RAM."],
+0x13A:["KERNEL_MODE_HEAP_CORRUPTION","driver","Memória do núcleo corrompida, muitas vezes pelo driver de vídeo."],
+0x1A:["MEMORY_MANAGEMENT","ram","Erro grave no gerenciamento de memória. É comum com RAM defeituosa."],
+0x19:["BAD_POOL_HEADER","ram","Memória do sistema corrompida, por RAM ou driver."],
+0x4E:["PFN_LIST_CORRUPT","ram","A lista de páginas de memória foi corrompida. É comum com RAM defeituosa."],
+0x50:["PAGE_FAULT_IN_NONPAGED_AREA","ram","O sistema leu memória que não existe, por RAM ou driver."],
+0x109:["CRITICAL_STRUCTURE_CORRUPTION","ram","Uma estrutura crítica foi corrompida, por RAM ou driver."],
+0x12B:["FAULTY_HARDWARE_CORRUPTED_PAGE","ram","O Windows detectou uma página de memória corrompida por hardware."],
+0x24:["NTFS_FILE_SYSTEM","disco","Falha no sistema de arquivos do disco."],
+0x77:["KERNEL_STACK_INPAGE_ERROR","disco","O Windows não conseguiu ler dados essenciais do disco."],
+0x7A:["KERNEL_DATA_INPAGE_ERROR","disco","O Windows não conseguiu ler dados essenciais do disco."],
+0x7B:["INACCESSIBLE_BOOT_DEVICE","disco","O Windows perdeu acesso ao disco de inicialização."],
+0xF4:["CRITICAL_OBJECT_TERMINATION","disco","Um processo essencial morreu, muitas vezes por perda de acesso ao disco."],
+0x154:["UNEXPECTED_STORE_EXCEPTION","disco","Falha ao ler memória comprimida ou paginada. É comum com SSD/HD com defeito."],
+0xEF:["CRITICAL_PROCESS_DIED","disco","Um processo essencial do Windows morreu, por disco ou arquivos do sistema danificados."],
+0x10E:["VIDEO_MEMORY_MANAGEMENT_INTERNAL","video","Erro na memória de vídeo."],
+0x113:["VIDEO_DXGKRNL_FATAL_ERROR","video","Erro fatal no subsistema de vídeo."],
+0x116:["VIDEO_TDR_FAILURE","video","A placa de vídeo parou de responder e não se recuperou."],
+0x117:["VIDEO_TDR_TIMEOUT_DETECTED","video","A placa de vídeo parou de responder."],
+0x119:["VIDEO_SCHEDULER_INTERNAL_ERROR","video","Erro interno na placa ou no driver de vídeo."],
+0xEA:["THREAD_STUCK_IN_DEVICE_DRIVER","video","O driver de vídeo ficou preso."],
+0x101:["CLOCK_WATCHDOG_TIMEOUT","cpu","Um núcleo do processador parou de responder. É comum com overclock ou tensão instável."],
+0x124:["WHEA_UNCORRECTABLE_ERROR","cpu","O próprio hardware relatou um erro fatal: processador, placa-mãe, memória ou tensão."],
+0x9C:["MACHINE_CHECK_EXCEPTION","cpu","O processador relatou um erro fatal de hardware."],
+0x7F:["UNEXPECTED_KERNEL_MODE_TRAP","cpu","Erro inesperado do processador, por hardware ou driver."],
+0xA0:["INTERNAL_POWER_ERROR","sono","Falha no gerenciamento de energia, geralmente ao hibernar."],
+0x1CA:["SYNTHETIC_WATCHDOG_TIMEOUT","cpu","O sistema inteiro parou de responder."]
+};
+const SUS={
+energia:{n:"Alimentação elétrica (fonte, tomada, cabos)",o:"Quando a energia some, "+SO+" não consegue registrar nada. Por isso o log fica \"em branco\" antes da queda.",
+ f:p=>p.notebook?["Teste com outro carregador original e observe se a queda acontece só na bateria ou só na tomada.",lx("Gere o relatório de bateria: no Prompt de Comando, rode powercfg /batteryreport e compare a capacidade atual com a original.","Veja a saúde da bateria: no terminal, rode upower -d e confira o campo capacity."),"Veja se o plugue do carregador está frouxo ou se o notebook desliga ao ser movido."]:["Ligue o PC direto em outra tomada, sem filtro de linha, estabilizador ou régua.","Com o PC desligado da tomada, reencaixe os cabos da fonte: placa-mãe (24 pinos), processador (4/8 pinos) e placa de vídeo.","Anote se cai em jogos ou tarefas pesadas. Isso aponta para fonte fraca ou superaquecimento.","Se puder, teste com outra fonte de boa marca e potência adequada. É o teste mais conclusivo."]},
+temperatura:{n:"Superaquecimento",o:"O processador e a placa de vídeo cortam a energia sozinhos para não queimar, e isso raramente aparece no log.",
+ f:()=>["Limpe a poeira dos coolers e das saídas de ar e confirme que todas as ventoinhas giram.","Acompanhe as temperaturas na seção Monitor durante o uso pesado. Processador perto de 95-100 °C é sinal de alerta.","Se o PC tem mais de 3 anos, considere trocar a pasta térmica."]},
+video:{n:"Placa de vídeo ou driver de vídeo",o:"A placa parou de responder ou relatou erros.",
+ f:()=>[lx("Reinstale o driver do zero: remova com o DDU em modo de segurança e instale a versão mais recente do site da NVIDIA, AMD ou Intel.","Atualize o kernel, o Mesa e o driver de vídeo pelos pacotes da sua distribuição. Se começou depois de uma atualização, teste a versão anterior."),"Remova qualquer overclock da placa de vídeo.","Verifique a temperatura da placa e os cabos de energia dela.","Se continuar, teste sem a placa (vídeo integrado) ou com outra."]},
+ram:{n:"Memória RAM",o:"Dados na memória foram corrompidos.",
+ f:()=>["Rode o MemTest86 por pen drive, com ao menos 4 passadas. Qualquer erro já indica problema.","Desative o perfil XMP/EXPO na BIOS e use o PC assim por alguns dias.","Com o PC desligado da tomada, reencaixe os pentes e teste um por vez."]},
+disco:{n:"SSD ou HD",o:OSO+" teve dificuldade para ler ou gravar no disco.",
+ f:()=>["Faça backup dos arquivos importantes antes de qualquer outro teste.",lx("Veja a saúde do disco com o CrystalDiskInfo.","Veja a saúde do disco com o GNOME Discos ou, no terminal, sudo smartctl -a /dev/nvme0n1 (troque pelo seu disco)."),"Troque o cabo SATA ou reencaixe o SSD M.2.",lx("No Prompt de Comando como administrador, rode chkdsk C: /scan","Verifique o sistema de arquivos com fsck a partir de um pen drive de instalação. Não rode com o disco em uso."),"Procure atualização de firmware no site do fabricante do SSD."]},
+cpu:{n:"Processador, placa-mãe ou tensão",o:"O próprio hardware relatou erros "+lx("ao Windows.","ao Linux."),
+ f:()=>["Volte a BIOS para o padrão de fábrica (Load Optimized Defaults), sem overclock, undervolt ou XMP.","Atualize a BIOS pelo site do fabricante da placa-mãe.","Verifique a temperatura do processador.","Se persistir com tudo no padrão, leve a uma assistência com este relatório."]},
+driver:{n:"Driver ou programa de sistema",o:"Um componente de software que roda no núcleo do sistema falhou.",
+ f:p=>LX?["Inicie com um kernel anterior, pelas opções avançadas do GRUB, e use o PC por alguns dias.","Pense no que mudou pouco antes de o problema começar (atualização, módulos de terceiros, periféricos) e desfaça para testar.","Depois da próxima queda, leia o fim do log anterior no terminal: journalctl -k -b -1 -e"]:["Atualize os drivers de chipset, rede, vídeo e armazenamento pelo site do fabricante.","Pense no que foi instalado pouco antes de o problema começar (antivírus, VPN, periféricos) e desinstale para testar.",p.dumps&&p.dumps.length?"Abra o minidump mais recente no WinDbg (grátis na Microsoft Store) e rode !analyze -v para ver o nome do driver: "+p.dumps[0].nome:"Se houver arquivos em C:\\Windows\\Minidump, abra o mais recente no WinDbg (Microsoft Store) e rode !analyze -v para ver o nome do driver."]},
+sono:{n:"Suspensão ou hibernação",o:"A falha aconteceu com o PC entrando em suspensão ou saindo dela.",
+ f:()=>[lx("Desative a Inicialização Rápida em Painel de Controle > Opções de Energia > Escolher a função dos botões de energia.","Teste o outro modo de suspensão: veja as opções com cat /sys/power/mem_sleep e escolha s2idle ou deep."),"Atualize a BIOS e os drivers de chipset e vídeo.","Para testar, desative a suspensão automática por alguns dias."]}
+};
+const CATS={video:"Vídeo",disco:"Disco",cpu:"Hardware",ram:"Memória",temperatura:"Temperatura",programa:"Programas",servico:"Serviços e drivers",rede:"Rede",ruido:"Geralmente inofensivo",outro:"Outros"};
+const W="Microsoft-Windows-";
+// classifica um evento: {c:categoria, n:nome, x:explicação, p:peso para suspeita (0 = não pesa)}
+function classe(e){
+ if(e.k)return e.k;
+ const p=e.prov,i=e.ev,l=p.toLowerCase();
+ if(p===W+"WHEA-Logger"){
+  if(i===47||(i===46))return{c:"ram",n:"Erro de memória relatado pelo hardware",x:"A placa-mãe detectou erro na memória RAM.",p:i===46?6:3};
+  if(i===17)return{c:"cpu",n:"Erro corrigido no barramento PCI Express",x:"Comunicação instável com uma placa ou SSD. O erro foi corrigido e costuma ser inofensivo se for raro.",p:1};
+  const f=e.nivel<=2;return{c:"cpu",n:f?"Erro fatal de hardware (WHEA)":"Erro de hardware corrigido (WHEA)",x:f?"O hardware relatou um erro que não pôde ser corrigido.":"O hardware relatou um erro e o corrigiu. Se for repetido, indica instabilidade.",p:f?6:2}}
+ if(p===W+"Kernel-Power"&&i===86)return{c:"temperatura",n:"Desligamento por temperatura crítica",x:"O Windows desligou o PC porque um sensor atingiu a temperatura limite.",p:9};
+ if(p===W+"Kernel-Processor-Power"&&i===37)return{c:"temperatura",n:"Velocidade do processador limitada pela BIOS",x:"A placa-mãe reduziu a velocidade, por calor, energia ou configuração. É comum em notebooks.",p:.5};
+ if(p===W+"MemoryDiagnostics-Results")return(i===1102||i===1202)?{c:"ram",n:"Teste de memória encontrou erros",x:"O diagnóstico do Windows detectou defeito na RAM.",p:10}:null;
+ if(p==="Display"||/^(nvlddmkm|amdkmdag|amdwddmg|amduw23g|igfx)/.test(l))return{c:"video",n:i===4101?"Driver de vídeo parou e foi recuperado":"Erro do driver de vídeo ("+p+")",x:"A placa de vídeo parou de responder ou relatou erro.",p:2};
+ if(p==="Windows Error Reporting"){const s=Object.values(e.d||{}),k=s.indexOf("LiveKernelEvent"),cod=(s.slice(k+1).find(v=>/^(1[0-9a-f]{2})$/i.test(v))||"").toLowerCase();
+  if(/^(1a8|1b8)$/.test(cod))return{c:"video",n:"Registro de tela preta (LiveKernelEvent "+cod+")",x:"O sistema de vídeo gravou um diagnóstico de tela preta. Também pode ser gerado pelo atalho Win+Ctrl+Shift+B, que reinicia o vídeo.",p:1};
+  if(cod==="193")return{c:"video",n:"Diagnóstico do sistema de vídeo (LiveKernelEvent 193)",x:"O Windows percebeu algo anormal no vídeo e gravou um diagnóstico, sem travar.",p:.5};
+  return/^(141|117|116|119)$/.test(cod)?{c:"video",n:"Falha recuperada da placa de vídeo (LiveKernelEvent "+cod+")",x:"A placa de vídeo travou, mas o Windows conseguiu recuperá-la.",p:2}:{c:"cpu",n:"Falha recuperada de hardware (LiveKernelEvent"+(cod?" "+cod:"")+")",x:"Um componente falhou sem derrubar o Windows.",p:.5}}
+ if(l==="disk"){const m={7:["Bloco defeituoso no disco",4],11:["Erro na controladora do disco",2],51:["Erro ao gravar paginação no disco",2],52:["O disco prevê a própria falha (SMART)",8],153:["Operação de disco repetida",1.5],154:["Operação de disco falhou por erro de hardware",4],157:["Disco removido de surpresa",1]}[i];
+  return{c:"disco",n:m?m[0]:"Aviso do disco",x:"Pode ser defeito no disco, cabo ou conexão. Confira nos detalhes qual é o disco: pode ser um pen drive ou HD externo.",p:m?m[1]:.5}}
+ if(/^(storahci|stornvme|iastor|iastorac|iastorvd|rst|amdsata|nvstor)/.test(l))return{c:"disco",n:i===129?"Disco parou de responder e foi reiniciado":"Erro da controladora de disco ("+p+")",x:"O disco demorou demais para responder.",p:2.5};
+ if((l==="ntfs"||l==="microsoft-windows-ntfs"))return{c:"disco",n:i===55?"Sistema de arquivos corrompido":"Aviso do sistema de arquivos",x:"Pode ser causa ou consequência das quedas: desligar de repente também corrompe arquivos.",p:i===55?1.5:0};
+ if(l==="volmgr")return{c:"outro",n:i===161||i===46||i===49?"Não foi possível gravar o arquivo de despejo da tela azul":"Aviso do gerenciador de volumes",x:"Sem esse arquivo fica mais difícil descobrir o driver culpado.",p:0};
+ if(e.log==="Application"){const d=Object.values(e.d||{}),q=i===1026?((e.msg.match(/[\w .-]+\.exe/i)||[""])[0].trim()):d[0]||"";
+  return{c:"programa",n:(i===1002?"Programa parou de responder":"Programa fechou com erro")+(q?": "+q:""),x:"Erro de um programa. Sozinho, não desliga o PC.",p:0}}
+ if(p===W+"DistributedCOM"||p===W+"DNS-Client"||p===W+"Time-Service"||p==="DCOM"||l==="microsoft-windows-tpm-wmi")return{c:"ruido",n:"Aviso rotineiro ("+p.replace(W,"")+")",x:"Aparece em quase todo Windows e não tem relação com desligamentos.",p:0};
+ if(p==="Service Control Manager")return{c:"servico",n:i===7031||i===7034?"Serviço encerrado de forma inesperada":i===7000||i===7001||i===7009||i===7011?"Serviço não iniciou ou demorou":"Aviso de serviço",x:"Um serviço do Windows ou de um programa falhou. Raramente desliga o PC.",p:0};
+ if(p===W+"Resource-Exhaustion-Detector")return{c:"ram",n:"Pouca memória disponível",x:"Programas usaram quase toda a memória. Causa lentidão e travamentos, não corte de energia.",p:0};
+ if(p===W+"WindowsUpdateClient")return{c:"servico",n:"Falha ao instalar atualização",x:"Uma atualização do Windows não foi instalada.",p:0};
+ if(/tcpip|dhcp|netw|rtl|e1d|e2f|wlan|bth|ndis|kernel-network|netbt/.test(l))return{c:"rede",n:"Aviso de rede ("+p.replace(W,"")+")",x:"Problema de rede ou Bluetooth. Raramente desliga o PC.",p:0};
+ return{c:"outro",n:p.replace(W,"")+" (evento "+i+")",x:"Evento sem explicação cadastrada. Leia a mensagem original.",p:0};
+}
+
+// ---------- Análise ----------
+const MIN=6e4,H=36e5,DIA=864e5;
+const num=v=>{const s=String(v==null?"":v).trim();if(!s)return 0;const n=Number(s);return isNaN(n)?0:n};
+const hex=n=>"0x"+n.toString(16).toUpperCase().padStart(2,"0");
+const pl=(n,s,p)=>n+" "+(n===1?s:p);
+function analisar(D){
+ const evs=(D.eventos||[]).slice().sort((a,b)=>a.t-b.t);
+ const porReg=new Map(evs.filter(e=>e.log==="System").map(e=>[e.r,e]));
+ const eMarco=e=>(e.prov===W+"Kernel-Power"&&e.ev===41)||(e.prov==="EventLog"&&e.ev===6008)||e.prov===W+"WER-SystemErrorReporting";
+ const eInfo=e=>(e.prov===W+"Kernel-General")||(e.prov===W+"Kernel-Boot"&&e.ev===27)||(e.prov===W+"Kernel-Power"&&e.ev===42)||(e.prov==="User32")||(e.prov===W+"MemoryDiagnostics-Results"&&(e.ev===1101||e.ev===1201));
+ const inicios=evs.filter(e=>(e.prov===W+"Kernel-General"&&e.ev===12)||(e.prov===W+"Kernel-Boot"&&e.ev===27)).map(e=>e.t);
+ const probs=[];
+ // O Windows regrava o mesmo relatório de falha várias vezes. Cada falha conta uma vez só,
+ // identificada pelo arquivo .dmp (que traz a hora real no nome) ou pelo código do relatório.
+ const lke=new Set;let copias=0;
+ for(let e of evs){
+  if(e.prov==="Windows Error Reporting"){
+   const v=Object.values(e.d||{}),m=(v.join("\n")+"\n"+e.msg).match(/([\w-]+-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)[\d-]*)\.dmp/i),
+    id=m?m[1].toLowerCase():(e.d&&e.d.ReportId)||v.find(x=>/^\{?[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\}?$/i.test(x));
+   const k=classe(e);
+   if(id){const ch=k.n+"|"+id;if(lke.has(ch)){copias++;continue}lke.add(ch)}
+   if(m){const t=+new Date(+m[2],m[3]-1,+m[4],+m[5],+m[6]);if(t<=e.t+DIA){if(t<D.inicio)continue;e=Object.assign({},e,{t})}}
+  }
+  if(e.queda||e.normal||e.suspendeu||eMarco(e)||eInfo(e))continue;const k=classe(e);if(k)probs.push(Object.assign({k},e))}
+ probs.sort((a,b)=>a.t-b.t);
+ const pontos={},prova={};
+ const soma=(s,p,t)=>{pontos[s]=(pontos[s]||0)+p;if(t)(prova[s]=prova[s]||[]).push(t)};
+ const quedas=(D.quedas||[]).map(q=>{
+  const regs=[].concat(q.regs||[]).map(r=>porReg.get(r)).filter(Boolean);
+  const k41=regs.find(e=>e.ev===41),w=regs.find(e=>e.prov===W+"WER-SystemErrorReporting"),d=k41?k41.d||{}:{};
+  let cod=num(d.BugcheckCode);
+  if(!cod&&w){const m=(Object.values(w.d||{}).join(" ")+" "+w.msg).match(/0x([0-9a-f]{8})\b/i);if(m)cod=parseInt(m[1],16)}
+  // códigos com o bit alto (ex.: 0x1000007E) são variantes do código base
+  if(cod>=0x10000000&&BSOD[cod&0xFFFF])cod=cod&0xFFFF;
+  const t=q.ultimo||q.boot;
+  const antes=probs.filter(e=>e.t>=t-30*MIN&&e.t<q.boot-1000&&e.k.c!=="ruido");
+  const depois=probs.filter(e=>e.prov===W+"WHEA-Logger"&&e.t>=q.boot-1000&&e.t<=q.boot+10*MIN&&e.nivel<=2);
+  const quente=probs.some(e=>e.k.c==="temperatura"&&e.ev===86&&e.t>=t-10*MIN&&e.t<=q.boot+5*MIN);
+  const ini=q.ini||inicios.filter(x=>x<t-1000).pop();
+  let tipo="corte";
+  if(q.tipo)tipo=q.tipo;else if(cod)tipo="azul";else if(quente)tipo="quente";
+  else if(num(d.PowerButtonTimestamp)||/^(true|1)$/i.test(d.LongPowerButtonPressDetected||""))tipo="botao";
+  else if(num(d.SleepInProgress))tipo="sono";
+  // Medições do monitor: só valem se a última for desta mesma sessão e colada na queda
+  const mon=(D.monitor||[]).filter(l=>{const u=l[l.length-1][0];return u<q.boot&&u>(ini||0)&&u>=t-2*MIN}).pop()||null;
+  const fimMon=mon&&mon[mon.length-1][0]>t?mon[mon.length-1][0]:t;
+  return{t:fimMon,mon,boot:q.boot,tipo,cod,antes,depois,ligado:ini?fimMon-ini:null,regs,bs:BSOD[cod]};
+ }).sort((a,b)=>b.t-a.t);
+ // desligamento térmico feito pelo próprio Windows não gera evento 41
+ for(const e of probs)if(e.ev===86&&e.k.c==="temperatura"&&!quedas.some(q=>q.tipo==="quente"&&e.t>=q.t-10*MIN&&e.t<=q.boot+5*MIN)){
+  const ini=inicios.filter(x=>x<e.t).pop();
+  quedas.push({t:e.t,boot:null,tipo:"quente",cod:0,antes:probs.filter(x=>x!==e&&x.t>=e.t-30*MIN&&x.t<e.t&&x.k.c!=="ruido"),depois:[],ligado:ini?e.t-ini:null,regs:[e]})}
+ quedas.sort((a,b)=>b.t-a.t);
+
+ const n=t=>quedas.filter(q=>q.tipo===t).length;
+ const corte=n("corte"),azul=n("azul"),botao=n("botao"),sono=n("sono"),quente=n("quente");
+ // Últimos 60 s medidos antes de cada queda súbita
+ const maxi=(l,c)=>{const v=l.map(x=>x[c]).filter(x=>x!=null);return v.length?Math.max(...v):null},media=(l,c)=>{const v=l.map(x=>x[c]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b)/v.length:null};
+ let frias=0;
+ for(const q of quedas)if(q.mon){
+  const u=q.mon[q.mon.length-1][0],l=q.mon.filter(x=>x[0]>=u-MIN);
+  const f=q.fim={cpu:media(l,1),ram:media(l,2),tcpu:maxi(l,3),gpu:media(l,4),tgpu:maxi(l,5)};
+  f.quente=f.tcpu>=95||f.tgpu>=90;f.fria=f.tcpu!=null&&f.tcpu<80&&(f.tgpu==null||f.tgpu<80);f.carga=f.gpu>=80||f.cpu>=85;
+  const temps=[f.tcpu!=null?"processador a "+Math.round(f.tcpu)+" °C":"",f.tgpu!=null?"vídeo a "+Math.round(f.tgpu)+" °C":""].filter(Boolean).join(" e "),em="Na queda de "+fd(q.t)+", o monitor registrou ";
+  if(f.quente)soma("temperatura",8,em+temps+" no último minuto.");
+  else if(q.tipo==="corte"&&f.fria){frias++;soma("energia",2,em+temps+". Isso enfraquece a hipótese de superaquecimento.")}
+  if(q.tipo==="corte"&&f.carga&&!f.quente)soma("energia",2,em+"uso alto ("+(f.gpu>=80?"vídeo a "+Math.round(f.gpu):"processador a "+Math.round(f.cpu))+"%). Queda sob carga aponta para fonte ou cabos.")}
+ if(corte){
+  soma("energia",Math.min(2*corte+1,7),pl(corte,"queda súbita","quedas súbitas")+" sem "+lx("tela azul","pânico do kernel")+" nem aviso, típico de perda de energia.");
+  const n=corte-frias;if(n>0)soma("temperatura",Math.min(n,3),pl(n,"queda súbita","quedas súbitas")+" sem registro. Superaquecimento também pode causar isso.")}
+ if(sono)soma("sono",Math.min(3*sono,9),pl(sono,"queda","quedas")+" durante a suspensão.");
+ if(botao)soma("driver",Math.min(1.5*botao,4),pl(botao,"desligamento","desligamentos")+" pelo botão de energia, provavelmente porque o PC travou.");
+ if(LX&&azul)soma("driver",Math.min(5*azul,10),pl(azul,"pânico do kernel registrado","pânicos do kernel registrados")+". O núcleo do sistema parou por causa de um erro grave.");
+ const cods={};quedas.forEach(q=>{if(q.cod)cods[q.cod]=(cods[q.cod]||0)+1});
+ for(const c in cods){const b=BSOD[c],q=cods[c];if(b)soma(b[1],Math.min(4*q,10),pl(q,"tela azul","telas azuis")+" "+b[0]+" ("+hex(+c)+"). "+b[2]);
+  else soma("driver",Math.min(2*q,6),pl(q,"tela azul","telas azuis")+" com o código "+hex(+c)+", sem explicação cadastrada.")}
+ if(Object.keys(cods).length>=3)soma("ram",4,"As telas azuis têm "+Object.keys(cods).length+" códigos diferentes. Essa variedade é típica de RAM instável.");
+ const g={};
+ for(const e of probs)if(e.k.p){const x=g[e.k.n]=g[e.k.n]||{k:e.k,q:0,dias:new Set,perto:new Set};x.q++;x.dias.add(dia(e.t));quedas.forEach((q,i)=>{if(q.antes.includes(e)||q.depois.includes(e))x.perto.add(i)})}
+ for(const nome in g){const x=g[nome];soma(x.k.c,Math.min(x.k.p*Math.min(x.dias.size,3),10)+Math.min(3*x.perto.size,6),
+  nome+": "+pl(x.q,"vez","vezes")+" em "+pl(x.dias.size,"dia","dias")+(x.perto.size?", inclusive perto de "+pl(x.perto.size,"queda","quedas"):"")+".")}
+ const pc=D.pc||{};
+ for(const k of [].concat(pc.discos||[])){
+  if(k.saude&&!/^(healthy|íntegro|0)$/i.test(k.saude)&&!/^(unknown|5)$/i.test(k.saude))soma("disco",9,OSO+" marca o disco "+k.nome+" como \""+k.saude+"\".");
+  if(num(k.erros)>0)soma("disco",4,"O disco "+k.nome+" acumula "+k.erros+" erros de leitura não corrigidos.")}
+ // a ordem também considera quantas quedas cada suspeita explicaria; a força do indício não muda
+ const fatia={};quedas.forEach(q=>{const s={corte:"energia",sono:"sono",botao:"driver",quente:"temperatura"}[q.tipo]||(q.bs?q.bs[1]:"driver");fatia[s]=(fatia[s]||0)+8/quedas.length});
+ const sus=Object.keys(pontos).filter(s=>SUS[s]&&pontos[s]>=1.5).map(s=>({s,p:pontos[s],prova:prova[s]||[],f:pontos[s]>=8?"forte":pontos[s]>=4?"médio":"fraco"})).sort((a,b)=>(b.p+(fatia[b.s]||0))-(a.p+(fatia[a.s]||0)));
+
+ const normais=evs.filter(e=>e.prov==="User32"&&e.ev===1074).map(e=>{const d=e.d||{},v=Object.values(d),pr=String(d.param1||v[0]||"").replace(/\s*\([^)]*\)\s*$/,"").split("\\").pop(),r=num(d.param4||v[3]);
+  const upd=/trustedinstaller|mousocoreworker|usoclient|musnotif|tiworker|updateorchestrator/i.test(pr)||(((r>>>16)&0xff)===2&&[3,16,17,18].includes(r&0xffff));
+  const usu=/^(explorer|startmenuexperiencehost|runtimebroker|winlogon|shellexperiencehost|slidetoshutdown|logonui)\.exe$/i.test(pr);
+  return{t:e.t,pr,q:upd?"Windows Update":usu?"Pedido pelo usuário":"Programa: "+(pr||"desconhecido"),upd,usu,msg:e.msg}}).concat(evs.filter(e=>e.normal).map(e=>({t:e.t,q:e.normal,msg:e.msg}))).sort((a,b)=>b.t-a.t);
+ const suspensoes=evs.filter(e=>e.suspendeu||e.prov===W+"Kernel-Power"&&e.ev===42).reverse();
+ return{evs,copias,probs,quedas,sus,normais,suspensoes,corte,azul,botao,sono,quente};
+}
+function dia(t){const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+
+// ---------- Monitor ----------
+const HOST=window.pqdHost||window.chrome&&chrome.webview||null;
+// colunas da medição: [hora, cpu%, ram%, °C cpu, gpu%, °C gpu, W cpu, W gpu]. A cor é sempre a mesma para cada peça.
+const SER={temp:[["Processador",3,"--s1"],["Placa de vídeo",5,"--s2"]],uso:[["Processador",1,"--s1"],["Placa de vídeo",4,"--s2"],["Memória",2,"--s3"]]};
+const guardados={};let proximoG=0;
+function linhas(tipo,l,fim,W,ult){
+ const un=tipo==="temp"?" °C":"%",ser=SER[tipo].filter(s=>l.some(x=>x[s[1]]!=null));
+ if(!ser.length)return tipo==="temp"?'<p class="sec">Nenhum sensor de temperatura respondeu.</p>':"";
+ const H=170,E=40,B=22,ini=fim-10*MIN,X=t=>E+(W-E-8)*(t-ini)/(10*MIN),Y=v=>8+(H-B-8)*(1-Math.min(v,100)/100),id="g"+proximoG++;
+ guardados[id]={l,ser,un,ini,fim,W,E};
+ let g=[0,50,100].map(v=>'<line x1="'+E+'" x2="'+(W-8)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--linha)"/><text x="'+(E-7)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v+"</text>").join("");
+ [10,8,6,4,2,0].forEach(m=>g+='<text x="'+X(fim-m*MIN)+'" y="'+(H-4)+'" text-anchor="'+(m===10?"start":m?"middle":"end")+'">'+(m?"-"+m+" min":ult||"queda")+"</text>");
+ ser.forEach(s=>{let d="",ant=0;l.forEach(x=>{const v=x[s[1]];if(v==null||x[0]<ini){ant=0;return}d+=(ant&&x[0]-ant<15000?"L":"M")+X(x[0]).toFixed(1)+" "+Y(v).toFixed(1);ant=x[0]});g+='<path d="'+d+'" fill="none" stroke="var('+s[2]+')" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'});
+ return'<div class="leg">'+ser.map(s=>'<span style="--c:var('+s[2]+')">'+s[0]+"</span>").join("")+'</div><svg class="lin" data-g="'+id+'" viewBox="0 0 '+W+" "+H+'" role="img" aria-label="'+(tipo==="temp"?"Temperatura":"Uso")+' nos últimos 10 minutos">'+g+'<line class="mira" y1="8" y2="'+(H-B)+'" stroke="var(--sec)" visibility="hidden"/></svg>'}
+function blocoGraficos(l,fim,W,ult){W=W||620;return'<div class="gr2"><div><b>Temperatura (°C)</b>'+linhas("temp",l,fim,W,ult)+"</div><div><b>Uso (%)</b>"+linhas("uso",l,fim,W,ult)+"</div></div>"}
+const vivo={lista:[],est:null};
+function telaMonitor(){
+ if(!HOST)return'<div class="caixa vazio">O monitor funciona dentro do programa. Abra o Por que desligou? para usá-lo.</div>';
+ return'<div class="caixa ctl"><div><div class="estado" id="mEst"></div><p class="sec">Grava temperatura e uso a cada 2 segundos, direto no disco. Se o PC cair, os últimos 10 minutos aparecem no próximo relatório.</p></div><button class="pri" id="mLiga"></button></div>'+
+ '<label class="caixa ctl"><span><b>'+lx("Ligar junto com o Windows","Ligar ao entrar no sistema")+'</b><br><span class="sec">Para não depender de você lembrar. '+lx("Copia o programa para Arquivos de Programas e cria uma tarefa agendada. Desligar aqui remove os dois.","Cria um atalho de início automático na sua conta. Se mover o AppImage, abra-o uma vez no novo lugar. Desligar aqui remove o atalho.")+'</span></span><input type="checkbox" role="switch" id="mIni"></label>'+
+ '<div class="caixa ctl" id="mPaw" hidden><div><b>Falta a temperatura do processador</b><p class="sec">O Windows só libera esse sensor com um driver. O PawnIO é gratuito e feito por terceiros. Depois de instalar, desligue e ligue o monitor.</p></div><button id="mPawB">Abrir site do PawnIO</button></div>'+
+ '<div class="caixa ctl" id="mFal" hidden><div><b>Parte dos sensores não respondeu</b><p class="sec">O uso continua sendo gravado. Copie os detalhes e envie para quem cuida do programa.</p></div><button id="mFalB">Copiar detalhes</button></div>'+
+ '<div id="mVivo"></div>'}
+function pintarMonitor(){
+ const e=vivo.est;if(!HOST||!e||!$("mEst"))return;
+ $("mEst").innerHTML='<i class="luz'+(e.ligado?" on":"")+'"></i>'+(e.ligado?"Monitor ligado":"Monitor desligado");
+ const b=$("mLiga");b.textContent=vivo.espera?"Aguarde...":e.ligado?"Desligar monitor":"Ligar monitor";b.disabled=!!vivo.espera;b.className=e.ligado?"":"pri";
+ $("mIni").checked=e.inicio;$("mIni").disabled=!!vivo.espera;$("mPaw").hidden=!e.ligado||!vivo.lista.length||vivo.lista[vivo.lista.length-1][3]!=null||e.pawnio&&e.admin;
+ if(LX||e.pawnio&&!e.admin)$("mPaw").hidden=true;
+ $("mFal").hidden=!e.ligado||!e.falha;if(e.falha)$("mPaw").hidden=true;
+ const c=$("convite");if(c)c.hidden=e.ligado;
+ const m=$("mVivo"),l=vivo.lista;if($("v-monitor").hidden)return;
+ if(!e.ligado){m.innerHTML="";return}
+ if(!l.length){m.innerHTML='<div class="caixa vazio">Aguardando a primeira medição...</div>';return}
+ const u=l[l.length-1],n=(v,x)=>v==null?"sem sensor":Math.round(v)+x;
+ const W=Math.max(420,Math.floor((m.clientWidth-(m.clientWidth>1000?104:42))/(m.clientWidth>1000?2:1)));
+ for(const k in guardados)if(guardados[k].vivo)delete guardados[k];
+ const antes=proximoG;
+ m.innerHTML='<div class="caixa kpis">'+[[n(u[3]," °C"),"processador"+(u[6]!=null?", "+Math.round(u[6])+" W":"")],[n(u[5]," °C"),"placa de vídeo"+(u[7]!=null?", "+Math.round(u[7])+" W":"")],[n(u[1],"%")+" / "+(u[4]==null?"-":Math.round(u[4])+"%"),"uso do processador / vídeo"],[n(u[2],"%"),"memória em uso"]].map(x=>'<div class="kpi"><b>'+x[0]+"</b><span>"+x[1]+"</span></div>").join("")+'</div><div class="caixa vivo">'+blocoGraficos(l,u[0],W,"agora")+"</div>";
+ for(let i=antes;i<proximoG;i++)if(guardados["g"+i])guardados["g"+i].vivo=1;
+}
+const pedir=(acao,x)=>HOST.postMessage(Object.assign({acao},x));
+function ligarMonitor(){
+ if(!HOST)return;
+ TEMA.avisar=(tema,escuro)=>pedir("tema",{tema,escuro});TEMA.aplicar();
+ const mudar=(acao,ligar)=>{vivo.espera=1;pedir(acao,{ligar});pintarMonitor()};
+ $("mLiga").onclick=()=>mudar("monitor",!vivo.est.ligado);$("mIni").onchange=e=>mudar("inicio",e.target.checked);$("mPawB").onclick=()=>pedir("pawnio");$("mFalB").onclick=e=>{pedir("copiar",{texto:vivo.est.falha});e.target.textContent="Copiado"};
+ if($("convite"))$("convite").querySelector("button").onclick=()=>{mudar("monitor",true);irPara("monitor")};
+ HOST.addEventListener("message",ev=>{const m=ev.data;
+  if(m.tipo==="estado"){vivo.est=m;vivo.espera=0}
+  if(m.tipo==="medicoes"){if(vivo.est){if(m.ligado&&!vivo.lista.length&&m.lista.length)pedir("estado");vivo.est.ligado=m.ligado}if(!m.ligado)vivo.lista=[];else if(m.lista.length){vivo.lista=vivo.lista.concat(m.lista);const c=vivo.lista[vivo.lista.length-1][0]-10*MIN;vivo.lista=vivo.lista.filter(x=>x[0]>=c)}
+   if(!m.lista.length&&m.ligado)return}
+  if(document.querySelector("#mVivo svg:hover")&&m.tipo==="medicoes")return;
+  pintarMonitor()});
+ addEventListener("resize",pintarMonitor);pedir("pronto")}
+function mira(e){
+ const s=e.target.closest&&e.target.closest("svg.lin"),dica=$("dica");
+ document.querySelectorAll(".mira").forEach(m=>{if(!s||m.parentNode!==s)m.setAttribute("visibility","hidden")});
+ if(!s){if(mira.on){dica.style.display="none";mira.on=0}return}
+ const G=guardados[s.dataset.g];if(!G)return;const b=s.getBoundingClientRect(),t=G.ini+((e.clientX-b.left)/b.width*G.W-G.E)/(G.W-G.E-8)*(G.fim-G.ini);
+ let p=G.l[0];for(const x of G.l)if(Math.abs(x[0]-t)<Math.abs(p[0]-t))p=x;
+ const x=G.E+(G.W-G.E-8)*(p[0]-G.ini)/(G.fim-G.ini),m=s.querySelector(".mira");m.setAttribute("x1",x);m.setAttribute("x2",x);m.setAttribute("visibility","visible");
+ dica.textContent=new Date(p[0]).toLocaleTimeString("pt-BR")+"\n"+G.ser.map(q=>q[0]+": "+(p[q[1]]==null?"sem leitura":Math.round(p[q[1]])+G.un)).join("\n");
+ dica.style.display="block";mira.on=1;dica.style.left=Math.min(e.clientX+14,innerWidth-dica.offsetWidth-8)+"px";dica.style.top=Math.min(e.clientY+16,innerHeight-dica.offsetHeight-8)+"px"}
+
+// ---------- Tela ----------
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fd=t=>new Date(t).toLocaleDateString("pt-BR"),fh=t=>new Date(t).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+const dur=ms=>{const m=Math.round(ms/MIN);if(m<60)return m+" min";const h=Math.floor(m/60);return h<48?h+" h"+(m%60?" "+m%60+" min":""):Math.floor(h/24)+" dias"};
+const TIPO={corte:["Queda súbita, sem registro","--crit"],azul:[lx("Tela azul","Pânico do kernel"),"--azul"],quente:["Temperatura crítica","--serio"],botao:["Botão de energia pressionado","--aviso"],sono:["Falha na suspensão","--sec"]};
+const DESC={azul:"O núcleo do sistema encontrou um erro grave e parou.",corte:OSO+" parou de repente, sem tempo de registrar nada. As causas mais comuns são falta de energia, fonte ou superaquecimento.",
+quente:OSO+" desligou o PC para proteger as peças do calor.",botao:"O botão de energia foi segurado até desligar. Se foi você, provavelmente o PC tinha travado. Se não foi, o botão pode estar com defeito.",
+sono:"O PC caiu enquanto entrava em suspensão, estava suspenso ou voltava dela. Também pode ter faltado energia nesse momento."};
+let A,filtroDia=null;
+function veredito(){
+ const n=A.quedas.length;
+ const ilegivel=(D.avisos||[]).some(a=>/^(Erros do sistema|Histórico de energia|Diário do sistema): não foi possível/.test(a));
+ if(ilegivel&&!n)return["Não consegui ler o log do sistema","Sem ele não dá para dizer se houve quedas. "+lx("Abra o programa de novo e aceite o pedido de administrador.","Veja em Limites desta análise como liberar o acesso.")];
+ if(!n){const u=A.normais.filter(x=>x.upd).length;
+  return["Nenhum desligamento inesperado no período",OSO+" não registrou quedas. "+(u?"Mas ele reiniciou "+pl(u,"vez","vezes")+" por atualização, e isso pode ser o que você está vendo. ":"")+"Confira a seção Atividade normal: um PC suspenso ou hibernado também parece desligado."]}
+ const s=A.sus[0],m=[["corte","sem deixar registro"],["azul",lx("com tela azul","com pânico do kernel")],["botao","pelo botão de energia"],["sono","na suspensão"],["quente","por temperatura crítica"]].filter(x=>A[x[0]]).map(x=>A[x[0]]+" "+x[1]).join(", ");
+ return[(s?"Principal suspeita: "+SUS[s.s].n.replace(/ \(.*/,"").toLowerCase().replace("ssd ou hd","SSD ou HD").replace("ram","RAM"):pl(n,"desligamento inesperado","desligamentos inesperados")),(n===1?"Houve 1 desligamento inesperado":"Houve "+n+" desligamentos inesperados")+": "+m+"."+(s&&s.f!=="forte"?" Os indícios não são conclusivos, então use os testes para confirmar.":"")];
+}
+function padroes(){
+ const q=A.quedas,r=[];if(q.length<3)return"";
+ const f=[["de madrugada",0,6],["de manhã",6,12],["à tarde",12,18],["à noite",18,24]].map(x=>[x[0],q.filter(z=>{const h=new Date(z.t).getHours();return h>=x[1]&&h<x[2]}).length]).sort((a,b)=>b[1]-a[1])[0];
+ if(f[1]/q.length>=.6)r.push(f[1]+" de "+q.length+" quedas foram "+f[0]+".");
+ const l=q.map(x=>x.ligado).filter(x=>x!=null).sort((a,b)=>a-b);
+ if(l.length>=3){const c=l.filter(x=>x<30*MIN).length;if(c/l.length>=.6)r.push(c+" de "+l.length+" aconteceram com menos de 30 minutos de uso.");else r.push("Na metade dos casos, o PC estava ligado havia "+dur(l[l.length>>1]).trim()+" ou mais.")}
+ return r.join(" ");
+}
+function linhasEv(l){return'<div class="rolar"><table>'+l.map(e=>'<tr><td class="hora">'+esc(fh(e.t))+"</td><td>"+esc(e.k.n)+'<div class="sec peq">'+esc(e.k.x)+"</div></td></tr>").join("")+"</table></div>"}
+function htmlQueda(q,i){
+ const T=TIPO[q.tipo],ds=q.tipo==="azul"&&q.cod?(q.bs?q.bs[2]:"Código sem explicação cadastrada. Pesquise \"bug check "+hex(q.cod)+"\" no site da Microsoft."):DESC[q.tipo];
+ return'<details id="q'+i+'" data-tipo="'+q.tipo+'"><summary><span class="nome"><span class="etq" style="--c:var('+T[1]+')">'+T[0]+(q.cod?" "+hex(q.cod):"")+'</span></span><span class="dir hora">'+(q.boot?"por volta de ":"")+esc(fh(q.t))+'</span></summary><div class="corpo"><p>'+(q.bs?"<b>"+q.bs[0]+"</b>. ":"")+esc(ds)+'</p><p class="sec peq">'+(q.ligado!=null?"Estava ligado havia "+dur(q.ligado)+". ":"")+(q.boot?"Voltou a ligar em "+esc(fh(q.boot))+".":"")+"</p>"+
+ (q.depois.length?"<h3>Registrado logo após religar</h3>"+linhasEv(q.depois):"")+
+ (q.mon?"<h3>Medições até a queda</h3>"+blocoGraficos(q.mon,q.t):HOST&&q.tipo==="corte"?'<h3>Medições até a queda</h3><p class="sec">O monitor não estava ligado neste momento.</p>':"")+
+ "<h3>Erros nos 30 minutos anteriores</h3>"+(q.antes.length?linhasEv(q.antes.slice(-15)):'<p class="sec">Nenhum.</p>')+(A.probs.some(e=>dia(e.t)===dia(q.t)&&e.k.c!=="ruido")?'<p style="margin-top:10px"><button class="txt" data-errosdia="'+dia(q.t)+'">Ver todos os erros desse dia</button></p>':"")+
+ '<details><summary style="padding-left:0"><span class="sec peq">Registro original do sistema</span></summary>'+q.regs.map(e=>"<pre>"+esc(e.prov+" "+e.ev+"\n"+e.msg+"\n"+Object.entries(e.d||{}).map(x=>x[0]+": "+x[1]).join("\n"))+"</pre>").join("")+"</details></div></details>"}
+function grafico(TOTAL){
+ const fim=new Date(D.geradoEm);fim.setHours(0,0,0,0);
+ let ini=new Date(Math.max(D.inicio,D.maisAntigo||0));ini.setHours(0,0,0,0);
+ const dias=[];for(let d=new Date(ini);d<=fim;d.setDate(d.getDate()+1))dias.push(new Date(d));
+ const L=[["Desligamentos inesperados","--crit",A.quedas],["Erros de hardware","--marca",A.probs.filter(e=>["video","disco","cpu","ram","temperatura"].includes(e.k.c)&&e.k.p)],["Programas com erro","--marca",A.probs.filter(e=>e.k.c==="programa")]];
+ const M=L.map(l=>{const m={};l[2].forEach(e=>{const k=dia(e.t);m[k]=(m[k]||0)+1});return m});
+ const X=190,LW=TOTAL-X,pw=LW/dias.length,w=Math.min(pw-2,18),AH=34;let s="";
+ L.forEach((l,j)=>{const y=j*AH;s+='<text class="rot" x="0" y="'+(y+21)+'">'+l[0]+'</text><line x1="'+X+'" x2="'+TOTAL+'" y1="'+(y+AH)+'" y2="'+(y+AH)+'" stroke="var(--linha)"/>'});
+ const passo=Math.max(1,Math.ceil(dias.length/Math.max(4,Math.floor(LW/110))));
+ dias.forEach((d,i)=>{const k=dia(+d),x=X+i*pw,c=M.map(m=>m[k]||0);
+  let g='<rect class="alvo" x="'+x+'" y="0" width="'+pw+'" height="'+AH*3+'" fill="transparent"/>';
+  c.forEach((n,j)=>{if(n)g+='<rect x="'+(x+(pw-w)/2)+'" y="'+(j*AH+7)+'" width="'+w+'" height="20" rx="'+Math.min(3,w/3)+'" fill="var('+L[j][1]+')"/>'});
+  const tx=d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"short"})+"\n"+L.map((l,j)=>l[0]+": "+c[j]).join("\n");
+  const at=c.some(Boolean);
+  s+='<g class="dia" data-d="'+k+'" data-t="'+esc(tx)+'"'+(at?' tabindex="0" role="button" aria-label="'+esc(tx.replace(/\n/g,", "))+'"':"")+">"+g+"</g>";
+  if(i%passo===0&&x<TOTAL-35)s+='<text x="'+x+'" y="'+(AH*3+19)+'">'+d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+"</text>"});
+ return'<svg style="min-width:'+TOTAL+'px" viewBox="0 0 '+TOTAL+' '+(AH*3+26)+'" role="group" aria-label="Falhas por dia">'+s+"</svg>"}
+function lista(){
+ const b=document.getElementById("busca").value.toLowerCase(),c=document.getElementById("cat").value,r=document.getElementById("ruido").checked;
+ const g=new Map;
+ for(const e of A.probs){if(e.k.c==="ruido"&&!r&&c!=="ruido")continue;if(c&&e.k.c!==c)continue;if(filtroDia&&dia(e.t)!==filtroDia)continue;
+  if(b&&!(e.k.n+" "+e.prov+" "+e.ev+" "+e.msg).toLowerCase().includes(b))continue;if(!g.has(e.k.n))g.set(e.k.n,[]);g.get(e.k.n).push(e)}
+ const v=[...g.values()].sort((x,y)=>(y[0].k.p>0)-(x[0].k.p>0)||y.length-x.length);
+ document.getElementById("lista").innerHTML=v.length?v.map(l=>{const k=l[0].k,u=l.slice(-10).reverse();return'<details><summary><span class="nome">'+esc(k.n)+'</span><span class="dir">'+CATS[k.c]+", "+pl(l.length,"vez","vezes")+", última em "+fd(u[0].t)+'</span></summary><div class="corpo"><p>'+esc(k.x)+"</p><h3>"+(l.length>10?"10 ocorrências mais recentes":"Ocorrências")+"</h3>"+u.map(e=>'<div class="peq sec">'+esc(fh(e.t)+", "+e.prov+", evento "+e.ev)+"</div><pre>"+esc(e.msg)+"</pre>").join("")+"</div></details>"}).join(""):'<div class="vazio">Nenhum erro com esses filtros.</div>';
+ primeiro(document.getElementById("lista").closest(".ld"));
+ const f=document.getElementById("diaf");f.hidden=!filtroDia;f.textContent=filtroDia?"Só "+filtroDia.split("-").reverse().join("/")+" (mostrar todos)":""}
+function resumo(){
+ const v=veredito(),p=D.pc||{};
+ return["DIAGNÓSTICO DE DESLIGAMENTOS ("+fd(D.geradoEm)+", últimos "+D.dias+" dias)",v[0],v[1],padroes(),"","SUSPEITAS",...A.sus.map((s,i)=>(i+1)+". "+SUS[s.s].n+" [indício "+s.f+"]\n"+s.prova.map(x=>"   - "+x).join("\n")),"","QUEDAS",...A.quedas.slice(0,30).map(q=>fh(q.t)+"  "+TIPO[q.tipo][0]+(q.cod?" "+hex(q.cod)+(q.bs?" "+q.bs[0]:""):"")+(q.ligado!=null?", ligado havia "+dur(q.ligado).trim():"")+(q.fim?", último minuto: "+[["processador",q.fim.tcpu,"°C"],["uso do processador",q.fim.cpu,"%"],["vídeo",q.fim.tgpu,"°C"],["uso do vídeo",q.fim.gpu,"%"],["memória",q.fim.ram,"%"]].filter(x=>x[1]!=null).map(x=>x[0]+" "+Math.round(x[1])+" "+x[2]).join(", "):"")),"","COMPUTADOR",...tabPc().map(x=>x[0]+": "+x[1])].filter((x,i,a)=>x||a[i-1]).join("\n")}
+function tabPc(){
+ const p=D.pc||{},a=x=>[].concat(x||[]),r=[["Modelo",p.modelo],[lx("Windows","Sistema"),p.windows],["Placa-mãe",p.placa],["BIOS",(p.bios||"")+(p.biosData?", de "+fd(p.biosData):"")],["Processador",p.cpu]];
+ a(p.videos).forEach(v=>r.push(["Vídeo",v.nome+(v.driver?", driver "+v.driver:"")+(v.data?" de "+fd(v.data):"")]));
+ a(p.memorias).forEach(m=>r.push(["Memória",[(m.gb+" GB "+m.marca+" "+m.modelo).trim(),m.mhz?m.mhz+" MHz":"",m.slot].filter(Boolean).join(", ")]));
+ a(p.discos).forEach(d=>r.push(["Disco "+d.numero,d.nome+", "+d.gb+" GB, saúde: "+({Healthy:"boa",Warning:"alerta",Unhealthy:"ruim"}[d.saude]||d.saude||"desconhecida")+(d.temp?", "+d.temp+" °C":"")+(d.desgaste!=null?", desgaste "+d.desgaste+"%":"")+(d.horas?", "+d.horas+" h de uso":"")]));
+ a(p.defeituosos).forEach(d=>r.push(["Dispositivo com problema",(d.nome||"sem nome")+" (código "+d.codigo+")"]));
+ if(p.inicializacaoRapida!=null)r.push(["Inicialização rápida",p.inicializacaoRapida?"ligada":"desligada"]);
+ if(p.dumpLigado!=null)r.push(["Gravação de telas azuis",p.dumpLigado?"ligada":"desligada: sem ela não dá para achar o driver culpado"]);
+ a(p.dumps).slice(0,5).forEach(d=>r.push(["Minidump",d.nome+", "+fh(d.t)]));
+ return r.filter(x=>x[1]&&String(x[1]).trim())}
+function normaisHtml(){
+ const g={};A.normais.forEach(x=>(g[x.q]=g[x.q]||[]).push(x));
+ let h=Object.entries(g).sort((a,b)=>b[1].length-a[1].length).map(([k,l])=>"<details><summary><span class=nome>"+esc(k)+'</span><span class="dir">'+pl(l.length,"vez","vezes")+", última em "+fd(l[0].t)+'</span></summary><div class="corpo">'+l.slice(0,10).map(x=>'<div class="peq sec">'+fh(x.t)+"</div><pre>"+esc(x.msg)+"</pre>").join("")+"</div></details>").join("");
+ const s=A.suspensoes;if(s.length)h+='<details><summary><span class="nome">Suspensão ou hibernação</span><span class="dir">'+pl(s.length,"vez","vezes")+", última em "+fd(s[0].t)+'</span></summary><div class="corpo"><p>O PC não desligou, só entrou em repouso.</p>'+s.slice(0,10).map(x=>'<div class="peq sec">'+fh(x.t)+"</div><pre>"+esc(x.msg)+"</pre>").join("")+"</div></details>";
+ return h||'<div class="vazio">Nenhum registro no período.</div>'}
+const IC={
+visao:'<path d="M3 13h4l2-7 4 12 2-5h6"/>',quedas:'<path d="M12 3v8"/><path d="M6.8 6.8a8 8 0 1 0 10.4 0"/>',erros:'<path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4M12 17v.2"/>',
+normais:'<path d="M20 13.5A8 8 0 1 1 10.5 4a6.5 6.5 0 0 0 9.500 9.500z"/>',monitor:'<path d="M10 14V5a2 2 0 1 1 4 0v9a4.500 4.500 0 1 1-4 0z"/><path d="M12 9v8"/>',pc:'<rect x="3" y="4" width="18" height="12" rx="1.500"/><path d="M8 20h8M12 16v4"/>'};
+const TELAS={visao:"Visão geral",quedas:"Desligamentos",erros:"Todos os erros",normais:"Atividade normal",monitor:"Monitor",pc:"Computador"};
+const $=i=>document.getElementById(i);
+function irPara(t,semHash){
+ if(!TELAS[t])t="visao";
+ for(const k in TELAS){$("v-"+k).hidden=k!==t;const a=document.querySelector('.lat a[href="#'+k+'"]');if(k===t)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")}
+ $("titulo").textContent=TELAS[t];if(!semHash&&location.hash!=="#"+t)history.pushState(null,"","#"+t);scrollTo(0,0);if(t==="monitor")pintarMonitor()}
+// testes já feitos ficam guardados no navegador, para os próximos relatórios também
+const feito={ler(){try{return JSON.parse(localStorage.getItem("pqd-testes"))||{}}catch(_){return{}}},gravar(k,v){try{const f=this.ler();if(v)f[k]=1;else delete f[k];localStorage.setItem("pqd-testes",JSON.stringify(f))}catch(_){}}};
+function forca(f){const n={forte:3,"médio":2,fraco:1}[f];return'<span class="forca">'+[1,2,3].map(i=>'<i'+(i<=n?' class="on"':"")+"></i>").join("")+"<em>indício "+f+"</em></span>"}
+function suspeitas(){
+ if(!A.sus.length)return"";const f=feito.ler();
+ return'<h2 id="susp">Causas prováveis</h2><p class="sec">A ordem considera a força dos indícios e quantas quedas cada causa explicaria. São indícios, não um laudo.</p><div class="caixa md'+(A.sus.length>1?"":" so")+'"><div role="tablist" aria-label="Causas prováveis" aria-orientation="vertical">'+
+ A.sus.map((s,i)=>'<button role="tab" id="t'+i+'" aria-controls="p'+i+'" aria-selected="'+!i+'" tabindex="'+(i?-1:0)+'">'+SUS[s.s].n+forca(s.f)+"</button>").join("")+"</div><div>"+
+ A.sus.map((s,i)=>'<div class="painel" role="tabpanel" id="p'+i+'" aria-labelledby="t'+i+'"'+(i?" hidden":"")+"><h3>"+SUS[s.s].n+"</h3><p>"+SUS[s.s].o+"</p><h4>O que foi encontrado</h4><ul>"+s.prova.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul><h4>O que testar, nesta ordem</h4>"+
+  SUS[s.s].f(D.pc||{}).map((x,j)=>'<label class="teste"><input type="checkbox" data-k="'+s.s+j+'"'+(f[s.s+j]?" checked":"")+"><span>"+esc(x)+"</span></label>").join("")+"</div>").join("")+"</div></div>"}
+function heroi(v){
+ const n=A.quedas.length,u=A.quedas[0],s=A.sus[0],lido=v[0].indexOf("Não consegui")!==0;
+ const e=n?["Precisa de atenção","--crit",'<path d="M12 7v6M12 16.500v.2"/>']:lido?["Nenhuma queda registrada","--ok",'<path d="m8 12.500 3 3 5.500-6.500"/>']:["Análise incompleta","--aviso",'<path d="M12 7v6M12 16.500v.2"/>'];
+ const passo=s?SUS[s.s].f(D.pc||{})[0]:"";
+ const tipos=Object.keys(TIPO).map(k=>[k,A[k]]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]),mx=tipos.length?tipos[0][1]:1;
+ return'<div class="caixa heroi"'+(n?"":' style="grid-template-columns:1fr"')+'><div><div class="estado"><svg viewBox="0 0 24 24" fill="none" stroke="var('+e[1]+')" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/>'+e[2]+"</svg>"+e[0]+'</div><p class="veredito">'+esc(v[0])+"</p><p>"+esc(v[1]+" "+padroes())+"</p>"+
+ (s?'<div class="passo"><b>Próximo passo</b>'+esc(passo)+'<br><button class="pri" id="verTestes">Ver todos os testes</button></div>':"")+"</div>"+
+ (n?'<div><b>Como o PC desligou</b><div class="barras">'+tipos.map(x=>'<div style="--c:var('+TIPO[x[0]][1]+");--w:"+100*x[1]/mx+'%"><span>'+TIPO[x[0]][0]+"</span><b>"+x[1]+"</b><i></i></div>").join("")+'</div><div class="ultimo"><b>Mais recente</b><p>'+TIPO[u.tipo][0]+(u.bs?", "+u.bs[0]:"")+(u.ligado!=null?", depois de "+dur(u.ligado)+" ligado":"")+'.</p><p class="sec peq">'+esc(fh(u.t))+'</p><button id="verUltimo">Ver detalhes</button></div></div>':"")+"</div>"}
+function frequentes(){
+ const g=new Map;A.probs.forEach(e=>{if(e.k.c!=="ruido")g.set(e.k.n,(g.get(e.k.n)||0)+1)});
+ const l=[...g].sort((a,b)=>b[1]-a[1]).slice(0,7);if(!l.length)return"";
+ return'<div><h2>Erros mais frequentes</h2><p class="sec">Frequência não é gravidade. <span class="tela">Clique para ver os detalhes.</span></p><div class="caixa freq">'+l.map(x=>'<button data-erro="'+esc(x[0])+'" style="--w:'+100*x[1]/l[0][1]+'%"><span>'+esc(x[0])+"</span><b>"+x[1]+"</b><i></i></button>").join("")+"</div></div>"}
+// Em telas largas as listas viram duas colunas: itens à esquerda, detalhes à direita
+const largo=matchMedia("(min-width:1500px)");
+const duas=(id,h)=>'<div class="ld"><div class="caixa itens"'+(id?' id="'+id+'"':"")+">"+h+'</div><div class="caixa det" role="region" aria-label="Detalhes"></div></div>';
+function escolher(d){
+ const ld=d.closest(".ld"),det=ld.querySelector(".det");ld.querySelectorAll(".sel").forEach(x=>x.classList.remove("sel"));d.classList.add("sel");
+ det.innerHTML='<div class="dt">'+d.querySelector("summary").innerHTML+"</div>"+d.querySelector(".corpo").outerHTML;det.scrollTop=0}
+function primeiro(ld){const d=[...ld.querySelectorAll(".itens>details")].find(x=>!x.hidden);if(d)escolher(d);else ld.querySelector(".det").innerHTML="";ld.classList.toggle("nada",!d)}
+function kpis(){
+ const q=A.quedas,g=D.geradoEm,ini=Math.max(D.inicio,D.maisAntigo||0),r=q.filter(x=>x.t>g-30*DIA).length;
+ const l=[[q.length,(q.length===1?"desligamento inesperado":"desligamentos inesperados")+" em "+pl(Math.max(1,Math.round((g-ini)/DIA)),"dia","dias")],[r,"nos últimos 30 dias"],[q.length?pl(Math.max(0,Math.floor((g-q[0].t)/DIA)),"dia","dias"):"Nenhum",q.length?"desde o mais recente":"registro de queda"],[A.probs.filter(e=>e.k.p&&e.k.c!=="programa").length,"registros de erro de hardware e drivers"]];
+ return'<div class="caixa kpis">'+l.map(x=>'<div class="kpi"><b>'+x[0]+"</b><span>"+x[1]+"</span></div>").join("")+"</div>"}
+function mostrar(){
+ A=analisar(D);const v=veredito(),av=[].concat(D.avisos||[]),falhou=v[0].indexOf("Não consegui")===0;
+ if(D.maisAntigo&&D.maisAntigo>D.inicio+2*DIA)av.push("O log "+lx("do Windows","do sistema")+" só guarda dados desde "+fd(D.maisAntigo)+". O que aconteceu antes não está mais disponível.");
+ if(!D.admin&&!LX)av.push("A análise rodou sem permissão de administrador. Faltam detalhes de saúde dos discos e a lista de minidumps.");
+ if(A.copias)av.push("O Windows gravou "+pl(A.copias,"cópia repetida","cópias repetidas")+" de relatórios de falha. Cada falha foi contada uma vez só.");
+ const cont={quedas:A.quedas.length,erros:A.probs.filter(e=>e.k.c!=="ruido").length},tipos=Object.keys(TIPO).filter(t=>A[t]);
+ const sec=(k,h)=>'<section id="v-'+k+'" aria-label="'+TELAS[k]+'"><h2 class="tit">'+(k==="visao"?"":TELAS[k])+"</h2>"+h+"</section>";
+ $("app").innerHTML='<header class="lat"><div class="marca"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#4dbdb2"/><path d="M16 7v8M10.500 10.800a8 8 0 1 0 11 0" fill="none" stroke="#0a2322" stroke-width="2.800" stroke-linecap="round"/></svg>Por que desligou?</div><nav aria-label="Seções">'+
+ Object.keys(TELAS).map(k=>'<a href="#'+k+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+"</svg>"+TELAS[k]+(cont[k]&&!falhou?"<span>"+cont[k]+"</span>":"")+"</a>").join("")+"</nav><footer>Os dados ficam só neste computador.</footer></header>"+
+ '<main><div class="topo"><div><p class="soimp">Por que desligou?</p><h1 id="titulo"></h1><p class="sec peq">Análise de '+esc(fh(D.geradoEm))+", últimos "+D.dias+' dias</p></div><div class="acoes"><div class="tema" role="group" aria-label="Tema">'+[["claro","Tema claro",'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/>'],["escuro","Tema escuro",'<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>'],["auto","Igual ao sistema",'<rect x="3" y="4" width="18" height="12" rx="1.500"/><path d="M8 20h8M12 16v4"/>']].map(t=>'<button data-tema="'+t[0]+'" title="'+t[1]+'" aria-label="'+t[1]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+t[2]+"</svg></button>").join("")+'</div>'+(HOST?'<button id="denovo">Analisar de novo</button>':"")+'<button id="copiar">Copiar resumo</button><button id="pdf">Salvar em PDF</button></div></div>'+
+ sec("visao",'<div class="col c1">'+heroi(v)+(falhou?"":kpis())+(av.length?'<details class="caixa alerta"'+(falhou?" open":"")+'><summary><span class="nome">Limites desta análise</span><span class="dir">'+pl(av.length,"observação","observações")+"</span></summary><ul>"+av.map(a=>"<li>"+esc(a)+"</li>").join("")+"</ul></details>":"")+(HOST&&!falhou?'<div class="caixa ctl" id="convite" hidden><div><b>Prepare-se para a próxima queda</b><p class="sec">Ligue o monitor para gravar temperatura e uso até o instante em que o PC cair.</p></div><button class="pri">Ligar monitor</button></div>':"")+'</div><div class="col c2">'+suspeitas()+
+  "</div>"+(falhou?"":'<div class="col c3"><div><h2>Linha do tempo</h2><p class="sec">Cada marca é um dia com ocorrência. <span class="tela">Clique para ver o que aconteceu.</span></p><div class="caixa grafico rolar" id="graf"></div></div>'+frequentes()+"</div>"))+
+ sec("quedas",'<p class="sec" style="margin-bottom:14px">O horário é o último sinal de vida antes da queda. '+(LX?"A falha só é percebida quando o PC volta a ligar.":"O Windows só registra a falha quando volta a ligar.")+'</p>'+(tipos.length>1?'<div class="filtros" id="ftipo"><button aria-pressed="true" data-f="">Todos</button>'+tipos.map(t=>'<button aria-pressed="false" data-f="'+t+'">'+TIPO[t][0]+" ("+A[t]+")</button>").join("")+"</div>":"")+duas("",A.quedas.map(htmlQueda).join("")||'<div class="vazio">'+(falhou?"O log do sistema não pôde ser lido.":"Nenhum desligamento inesperado no período.")+"</div>"))+
+ sec("erros",'<div class="filtros"><input type="search" id="busca" placeholder="Buscar por nome, código ou mensagem" aria-label="Buscar erros"><select id="cat" aria-label="Categoria"><option value="">Todas as categorias</option>'+Object.entries(CATS).map(c=>'<option value="'+c[0]+'">'+c[1]+"</option>").join("")+'</select><label><input type="checkbox" id="ruido">Mostrar os inofensivos</label><button id="diaf" hidden></button></div>'+duas("lista",""))+
+ sec("normais",'<p class="sec" style="margin-bottom:14px">Desligamentos, reinícios e suspensões pedidos por você, por programas ou por atualizações.</p>'+duas("",normaisHtml()))+
+ sec("monitor",telaMonitor())+
+ sec("pc",'<dl class="ficha">'+(tabPc().length?"":'<p class="sec">Sem dados das peças neste relatório.</p>')+tabPc().map(x=>'<div class="caixa"><dt>'+esc(x[0])+"</dt><dd>"+esc(x[1])+"</dd></div>").join("")+"</dl>")+"</main>";
+
+ const doHash=()=>irPara(location.hash.slice(1),true);
+ document.querySelectorAll(".lat a").forEach(a=>a.onclick=e=>{e.preventDefault();irPara(a.hash.slice(1))});
+ addEventListener("popstate",doHash);
+ ["busca","cat","ruido"].forEach(i=>$(i).addEventListener("input",lista));
+ $("diaf").onclick=()=>{filtroDia=null;lista()};
+ const errosDoDia=d=>{filtroDia=d;$("busca").value="";$("cat").value="";lista();irPara("erros")};
+ $("app").onclick=e=>{
+  const b=e.target.closest("[data-errosdia]");if(b)return errosDoDia(b.dataset.errosdia);
+  const f=e.target.closest("[data-erro]");if(f){filtroDia=null;$("cat").value="";$("busca").value=f.dataset.erro;lista();irPara("erros");if(!largo.matches){const d=document.querySelector("#lista>details");if(d)d.open=true}return}
+  const s=e.target.closest(".itens>details>summary");if(s&&largo.matches){e.preventDefault();escolher(s.parentNode)}};
+ const filtrarTipo=f=>{document.querySelectorAll("#ftipo button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.f===f)));document.querySelectorAll("#v-quedas details[data-tipo]").forEach(d=>d.hidden=!!f&&d.dataset.tipo!==f);primeiro(document.querySelector("#v-quedas .ld"))};
+ document.querySelectorAll("#ftipo button").forEach(b=>b.onclick=()=>filtrarTipo(b.dataset.f));
+ const tabs=[...document.querySelectorAll("[role=tab]")],abrir=i=>tabs.forEach((t,j)=>{t.setAttribute("aria-selected",String(i===j));t.tabIndex=i===j?0:-1;$("p"+j).hidden=i!==j});
+ tabs.forEach((t,i)=>{t.onclick=()=>abrir(i);t.onkeydown=e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key];if(d){e.preventDefault();const n=(i+d+tabs.length)%tabs.length;abrir(n);tabs[n].focus()}}});
+ document.querySelectorAll(".teste input").forEach(c=>c.onchange=()=>feito.gravar(c.dataset.k,c.checked));
+ const suave=matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth";
+ if($("verTestes"))$("verTestes").onclick=()=>{abrir(0);$("susp").scrollIntoView({behavior:suave})};
+ $("pdf").onclick=()=>HOST?pedir("pdf"):print();
+ document.querySelectorAll(".tema button").forEach(b=>b.onclick=()=>TEMA.mudar(b.dataset.tema));TEMA.aplicar();
+ if(HOST)$("denovo").onclick=()=>pedir("analisar");
+ addEventListener("mousemove",mira);
+ const abrirQueda=i=>{filtrarTipo("");irPara("quedas");const q=$("q"+i);if(largo.matches)escolher(q);else q.open=true;q.scrollIntoView({block:"center"})};
+ if($("verUltimo"))$("verUltimo").onclick=()=>abrirQueda(0);
+ // No PDF, as quedas mais recentes saem abertas, com as medições
+ let abertos=[];
+ addEventListener("beforeprint",()=>{abertos=[...document.querySelectorAll(".alerta:not([open]),#v-quedas .itens>details:not([open])")].filter(d=>!d.hidden).slice(0,6);abertos.forEach(d=>d.open=true)});
+ addEventListener("afterprint",()=>{abertos.forEach(d=>d.open=false);abertos=[]});
+ const dica=$("dica");
+ const ligarDias=()=>document.querySelectorAll(".dia").forEach(g=>{
+  const ir=()=>{const d=g.dataset.d,i=A.quedas.findIndex(q=>dia(q.t)===d);dica.style.display="none";
+   if(i<0){if(g.hasAttribute("tabindex"))errosDoDia(d);return}abrirQueda(i)};
+  const ver=(x,y)=>{dica.textContent=g.dataset.t;dica.style.display="block";dica.style.left=Math.min(x+14,innerWidth-dica.offsetWidth-8)+"px";dica.style.top=(y+16)+"px"};
+  g.onclick=ir;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();ir()}};
+  g.onmousemove=e=>ver(e.clientX,e.clientY);g.onfocus=()=>{const r=g.getBoundingClientRect();ver(r.left,r.bottom-10)};
+  g.onmouseleave=g.onblur=()=>dica.style.display="none"});
+ const G=$("graf");
+ if(G){let ant=0;const des=()=>{const c=getComputedStyle(G),w=Math.max(680,Math.floor(G.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight)));if(G.clientWidth&&w!==ant&&!matchMedia("print").matches){ant=w;G.innerHTML=grafico(w);ligarDias()}};
+  new ResizeObserver(des).observe(G);G.desenhar=des}
+ $("copiar").onclick=async ev=>{const t=resumo(),b=ev.target;let ok=false;
+  if(HOST){pedir("copiar",{texto:t});ok=true}else try{await navigator.clipboard.writeText(t);ok=true}catch(_){const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();ok=document.execCommand("copy");a.remove()}
+  b.textContent=ok?"Copiado":"Não foi possível copiar";setTimeout(()=>b.textContent="Copiar resumo",2000)};
+ lista();document.querySelectorAll("#v-quedas .ld,#v-normais .ld").forEach(primeiro);doHash();if(G)G.desenhar();ligarMonitor();
+}
+if(D)mostrar();else document.getElementById("app").textContent="Este arquivo é só o modelo. Abra o Por que desligou? para gerar o relatório.";
+</script></body></html>

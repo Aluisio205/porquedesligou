@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Por que desligou?
+Comment=Descobre por que o computador desliga sozinho
+Exec=AppRun
+Icon=por-que-desligou
+Categories=System;Monitor;
+Terminal=false
+StartupWMClass=por-que-desligou

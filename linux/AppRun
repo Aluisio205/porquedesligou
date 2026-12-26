@@ -1,0 +1,11 @@
+#!/bin/sh
+# Ponto de entrada do AppImage.
+AQUI="$(dirname "$(readlink -f "$0")")"
+if [ "$1" = "--monitor" ]; then
+  # O monitor não precisa de janela: roda só a parte leve
+  ELECTRON_RUN_AS_NODE=1 exec "$AQUI/app/por-que-desligou" "$AQUI/app/resources/app/monitor.js"
+fi
+# Algumas distribuições (como o Ubuntu 24.04) bloqueiam o isolamento usado pelo Chromium.
+# O painel só abre conteúdo próprio, sem internet; nesse caso roda sem essa camada.
+if [ "$(id -u)" = 0 ] || ! unshare -Ur true 2>/dev/null; then set -- --no-sandbox "$@"; fi
+exec "$AQUI/app/por-que-desligou" "$@"

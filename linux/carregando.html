@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Por que desligou?</title>
+<style>
+body{margin:0;height:100vh;box-sizing:border-box;background:#0d2b2a;color:#f0f7f6;font:15px/1.5 system-ui,sans-serif;padding:52px 48px 40px;display:flex;flex-direction:column;-webkit-app-region:drag;user-select:none;overflow:hidden}
+svg{width:60px;height:60px;flex:none}h1{font-size:25px;font-weight:600;margin:0}.topo{display:flex;align-items:center;gap:18px}
+.fim{margin-top:auto}.trilho{height:6px;border-radius:3px;background:#204845;overflow:hidden;margin-top:12px}.trilho i{display:block;height:100%;width:0;background:#4dbdb2;border-radius:3px;transition:width .3s}
+.linha{display:flex;justify-content:space-between;color:#9db7b3;font-variant-numeric:tabular-nums}
+button{-webkit-app-region:no-drag;font:inherit;border-radius:7px;padding:7px 14px;cursor:pointer;border:1px solid #2f5f5b;background:none;color:#f0f7f6}button:focus-visible{outline:2px solid #4dbdb2;outline-offset:2px}
+#x{position:fixed;top:10px;right:10px;border:0;padding:2px 11px;font-size:20px;color:#9db7b3}#x:hover{color:#fff}
+#erro{display:none;margin-top:18px}#erro p{margin:0 0 14px}#erro .b{display:flex;gap:8px}#copia{background:#4dbdb2;color:#0a2322;border-color:#4dbdb2;font-weight:600}
+</style></head><body>
+<button id="x" aria-label="Cancelar">×</button>
+<div class="topo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#4dbdb2"/><path d="M16 7v8M10.500 10.800a8 8 0 1 0 11 0" fill="none" stroke="#0a2322" stroke-width="2.800" stroke-linecap="round"/></svg><h1>Por que desligou?</h1></div>
+<div id="erro" role="alert"><p>Não consegui terminar a análise.</p><div class="b"><button id="copia">Copiar detalhes</button><button id="fecha">Fechar</button></div></div>
+<div class="fim" id="fim"><div class="linha"><span id="t" role="status">Iniciando</span><span id="p">0%</span></div><div class="trilho"><i id="b"></i></div></div>
+<script>
+const $=i=>document.getElementById(i),h=window.pqdHost;let detalhe="";
+$("x").onclick=$("fecha").onclick=()=>h.postMessage({acao:"fechar"});
+$("copia").onclick=()=>{h.postMessage({acao:"copiar",texto:detalhe});$("copia").textContent="Copiado"};
+h.addEventListener("message",({data:m})=>{
+ if(m.erro){detalhe=m.erro;$("erro").style.display="block";$("fim").style.display="none";return}
+ if(m.pct==null)return;$("t").textContent=m.texto;$("p").textContent=m.pct+"%";$("b").style.width=m.pct+"%"});
+</script></body></html>
